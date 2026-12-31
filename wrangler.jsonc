@@ -1,0 +1,21 @@
+{
+  "name": "bro-app-ads",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist"
+  },
+  // List of ads and music. The files themselves are in MEDIA, keyed by id.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "bro-app-ads", "database_id": "a66b81b3-b121-41ee-9fb9-1dc7681900e4" }
+  ],
+  "kv_namespaces": [
+    { "binding": "MEDIA", "id": "108a13283cee446686a794291f2ef6ef" }
+  ],
+  // Password attempts and admin requests per IP address.
+  "ratelimits": [
+    { "name": "ADMIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
+  ]
+  // Secret: ADMIN_PASSWORD. Change it with: npx wrangler secret put ADMIN_PASSWORD
+}

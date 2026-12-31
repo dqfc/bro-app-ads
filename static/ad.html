@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Ad</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#media{position:fixed;inset:0}
+#media>*{width:100%;height:100%;object-fit:fill;display:block}
+/* Tablets and landscape: stretching a portrait ad that far makes it unreadable. */
+@media (min-aspect-ratio:3/4){#media>*{object-fit:contain}}
+#label{position:fixed;left:16px;top:max(28px,calc(env(safe-area-inset-top) + 10px));background:#000a;color:#fff;font-size:13px;line-height:1;padding:7px 9px;border-radius:6px}
+#close,#sound{position:fixed;border:0;color:#fff;background:#000b;cursor:pointer}
+#close{right:12px;top:max(18px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;padding:14px}
+#close svg{display:block;width:20px;height:20px}
+#sound{left:50%;transform:translateX(-50%);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 72px);font:500 15px system-ui,sans-serif;padding:12px 16px;border-radius:10px}
+#get{position:fixed;left:16px;right:16px;bottom:max(24px,env(safe-area-inset-bottom));max-width:480px;margin:auto;height:58px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#25d366;color:#06210f;font-size:20px;font-weight:700;text-decoration:none;box-shadow:0 2px 14px #0006}
+#get:active{background:#1dbb54}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="media"></div>
+<div id="label" hidden>Ad</div>
+<button id="sound" hidden>Tap for sound</button>
+<button id="close" aria-label="Close ad" hidden><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg></button>
+<a id="get" hidden>Get now</a>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const native = window.BroAdsBridge || window.ReactNativeWebView;
+  const framed = window.parent !== window;
+  const type = new URLSearchParams(location.search).get('type') || 'any';
+  let ad, sound, closeable = false, over = false;
+
+  function emit(event, extra) {
+    const message = { source: 'bro-ads', event, id: ad && ad.id, type: ad && ad.type, ...extra };
+    if (native) native.postMessage(JSON.stringify(message));
+    else if (framed) parent.postMessage(message, '*');
+  }
+
+  function stop() { over = true; if (sound) sound.pause(); }
+
+  function fail(reason) {
+    if (over) return;
+    stop();
+    emit('failed', { reason });
+    if (!native && !framed) location.replace('/');
+  }
+
+  function close() {
+    if (!closeable || over) return;
+    stop();
+    emit('closed');
+    if (!native && !framed) location.replace('/');
+  }
+
+  // Browsers may refuse sound before a tap. Keep the ad running and offer a button.
+  function play() {
+    sound.play().catch(() => {
+      if (over || document.hidden) return;
+      if (sound.tagName === 'VIDEO') { sound.muted = true; sound.play().catch(() => {}); }
+      $('sound').hidden = false;
+    });
+  }
+
+  $('sound').onclick = () => { $('sound').hidden = true; sound.muted = false; sound.play().catch(() => {}); };
+  $('close').onclick = close;
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  $('get').onclick = (e) => {
+    if (native) e.preventDefault(); // the host app opens the url
+    emit('clicked', { url: ad.clickUrl });
+  };
+
+  const pause = () => { if (sound) sound.pause(); };
+  const resume = () => { if (sound && !over) sound.play().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));
+  window.BroAdsPlayer = { pause, resume, close };
+
+  function show(el) {
+    $('media').append(el);
+    $('label').hidden = false;
+    $('get').href = ad.clickUrl;
+    $('get').textContent = ad.buttonText;
+    if (!native) { $('get').target = '_blank'; $('get').rel = 'noopener'; }
+    $('get').hidden = false;
+    emit('shown');
+    if (sound) play();
+    setTimeout(() => {
+      if (over) return;
+      closeable = true;
+      $('close').hidden = false;
+      emit('closeable');
+    }, ad.closeAfterMs);
+  }
+
+  const load = (a) => new Promise((resolve, reject) => {
+    const el = document.createElement(a.type === 'video' ? 'video' : 'img');
+    el.onerror = () => reject(new Error('media failed to load'));
+    if (a.type === 'video') {
+      el.playsInline = true; el.loop = true; el.preload = 'auto';
+      el.onloadeddata = () => resolve(el);
+    } else {
+      el.alt = `Ad for ${a.advertiser}`;
+      el.onload = () => resolve(el);
+    }
+    el.src = a.mediaUrl;
+    if (el.load) el.load();
+    setTimeout(() => reject(new Error('media timed out')), 9000);
+  });
+
+  async function start() {
+    let last = '';
+    try { last = localStorage.getItem('bro-ads-last') || ''; } catch {}
+    const res = await fetch(`/v1/ad?type=${encodeURIComponent(type)}&exclude=${encodeURIComponent(last)}`);
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error);
+    ad = body;
+    const el = await load(ad);
+    try { localStorage.setItem('bro-ads-last', ad.id); } catch {}
+    if (ad.type === 'video') sound = el;
+    else if (ad.musicUrl) { sound = new Audio(ad.musicUrl); sound.loop = true; }
+    show(el);
+  }
+  start().catch((e) => fail(e.message));
+})();
+</script>
+</body>
+</html>
