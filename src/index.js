@@ -54,10 +54,13 @@ export default {
       if (url.pathname.startsWith('/secret/')) return await admin(request, env, url);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'method not allowed' }, 405);
+      if (url.pathname === '/') {
+        return new Response('{"online": "true"}', { headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
+      }
       if (url.pathname.startsWith('/media/')) return await media(request, env, url);
       if (url.pathname === '/v1/ad') return await roll(url, env);
       if (url.pathname === '/v1/ads') return json({ ads: await inventory(env, url.origin) });
-      return json({ error: 'not found', docs: `${url.origin}/llms.txt` }, 404);
+      return json({ error: 'not found' }, 404);
     } catch (e) {
       console.error(e);
       return json({ error: 'server error' }, 500);

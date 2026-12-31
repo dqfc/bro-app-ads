@@ -12,7 +12,6 @@
     "@ffmpeg/ffmpeg": "^0.13.0",
     "@fontsource-variable/bricolage-grotesque": "^6.0.1",
     "@mediabunny/aac-encoder": "^1.66.8",
-    "marked": "^18.4.4",
     "mediabunny": "^1.66.8"
   }
 }

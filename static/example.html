@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Example ad</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#fff}
+button{font:650 18px system-ui,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:12px;background:#25d366;color:#06210f;cursor:pointer}
+button:hover{background:#46e283}
+button:focus-visible{outline:3px solid #0d3b22;outline-offset:3px}
+</style>
+</head>
+<body>
+<button id="show">Click here</button>
+<script src="/sdk.js"></script>
+<script>
+document.getElementById('show').onclick = () => BroAds.show();
+</script>
+</body>
+</html>
