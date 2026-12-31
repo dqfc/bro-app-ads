@@ -5,6 +5,10 @@ import { CORS, json, serve, TYPES } from './http.js';
 const ADVERTISERS = [
   { advertiser: 'Bro app', clickUrl: 'https://bro-app.adsmopaiv.workers.dev' },
   { advertiser: 'Hi', clickUrl: 'https://hi.tnwsk.cyou/' },
+  { advertiser: 'tnwsk-geo', clickUrl: 'https://geo.tnwsk.cyou' },
+  { advertiser: 'AlterFive GDPS', clickUrl: 'https://altr5.x10.network' },
+  { advertiser: 'Ho Seh Bo', clickUrl: 'https://roblox.tnwsk.cyou' },
+  { advertiser: 'Google', clickUrl: 'https://www.google.com' },
 ];
 const CLOSE_AFTER_MS = 5000;
 
@@ -55,7 +59,7 @@ export default {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'method not allowed' }, 405);
       if (url.pathname === '/') {
-        return new Response('{"online": "true"}', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+        return new Response('{"online": true}', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
       }
       if (url.pathname.startsWith('/media/')) return await media(request, env, url);
       if (url.pathname === '/v1/ad') return await roll(url, env);
