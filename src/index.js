@@ -55,7 +55,7 @@ export default {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'method not allowed' }, 405);
       if (url.pathname === '/') {
-        return new Response('{"online": "true"}', { headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
+        return new Response('{"online": "true"}', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
       }
       if (url.pathname.startsWith('/media/')) return await media(request, env, url);
       if (url.pathname === '/v1/ad') return await roll(url, env);
