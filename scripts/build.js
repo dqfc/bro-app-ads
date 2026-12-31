@@ -1,4 +1,4 @@
-// Builds dist/: static files plus the vendored libraries /secret loads.
+// Builds dist/: static files, the vendored libraries /secret loads, and llms.txt from guide.md.
 import { gzipSync } from 'node:zlib';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -14,3 +14,6 @@ writeFileSync('dist/vendor/ffmpeg/core.wasm.bin', gzipSync(readFileSync('node_mo
 for (const f of readdirSync('node_modules/@ffmpeg/ffmpeg/dist/esm').filter((f) => f.endsWith('.js'))) {
   cpSync(`node_modules/@ffmpeg/ffmpeg/dist/esm/${f}`, `dist/vendor/ffmpeg/${f}`);
 }
+
+const guide = readFileSync('guide.md', 'utf8').replaceAll('{{HOST}}', 'https://bro-app-ads.adsmopaiv.workers.dev');
+writeFileSync('dist/llms.txt', `# Bro Ads integration guide\n\n${guide}`);
